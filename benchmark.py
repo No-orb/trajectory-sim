@@ -24,7 +24,7 @@ def time_function(fn, repeats=20, **kwargs):
 
 
 def run_benchmarks():
-    step_sizes = [0.1, 0.05, 0.01, 0.005, 0.001]
+    step_sizes = [0.2, 0.1, 0.05, 0.025, 0.0125, .00625]
     p0 = (0, 0)
     v0 = (20, 20)
     mass = 3.0
@@ -129,6 +129,13 @@ def run_benchmarks():
     axes[0].set_ylabel("Absolute Range Error (m)")
     axes[0].invert_xaxis()
     axes[0].grid(True, which="both", ls="--", alpha=0.5)
+
+    h_ref = np.array(step_sizes)
+    e_euler0 = sphere_bench[sphere_bench["Method"] == "EULER"]["Range Error (m)"].iloc[0]
+    e_rk40 = sphere_bench[sphere_bench["Method"] == "RK4"]["Range Error (m)"].iloc[0]
+
+    axes[0].loglog(h_ref, e_euler0 * (h_ref / h_ref[0]) ** 1, "k:", alpha=0.6, label="Ref $O(h^1)$ (2x per halving)")
+    axes[0].loglog(h_ref, e_rk40 * (h_ref / h_ref[0]) ** 4, "k-.", alpha=0.6, label="Ref $O(h^4)$ (16x per halving)")
     axes[0].legend()
 
     axes[1].set_title("Performance: Runtime vs Step Size (h)")
