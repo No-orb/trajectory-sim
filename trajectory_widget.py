@@ -2,7 +2,7 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, RadioButtons, Button
-
+from benchmark import run_benchmarks
 from trajectory_simulator import (
     trajectory_sphere,
     trajectory_general,
@@ -85,17 +85,19 @@ def launch_widget():
     # ==========================================
     # Interactive Widget Controls (Bottom Area)
     # ==========================================
-    ax_speed = fig.add_axes([0.13, 0.25, 0.32, 0.025])
-    ax_angle = fig.add_axes([0.13, 0.20, 0.32, 0.025])
-    ax_mass = fig.add_axes([0.13, 0.15, 0.32, 0.025])
-    ax_size = fig.add_axes([0.13, 0.10, 0.32, 0.025])
-    ax_step = fig.add_axes([0.13, 0.05, 0.32, 0.025])
+    ax_speed = fig.add_axes([0.13, 0.26, 0.32, 0.022])
+    ax_angle = fig.add_axes([0.13, 0.215, 0.32, 0.022])
+    ax_mass = fig.add_axes([0.13, 0.17, 0.32, 0.022])
+    ax_size = fig.add_axes([0.13, 0.125, 0.32, 0.022])
+    ax_step = fig.add_axes([0.13, 0.08, 0.32, 0.022])
+    ax_points = fig.add_axes([0.13, 0.035, 0.32, 0.022])
 
     s_speed = Slider(ax_speed, "Launch Speed (m/s)", 5.0, 50.0, valinit=15.0, valstep=0.5)
     s_angle = Slider(ax_angle, "Launch Angle (deg)", 5.0, 85.0, valinit=45.0, valstep=1.0)
     s_mass = Slider(ax_mass, "Mass (kg)", 0.5, 20.0, valinit=3.0, valstep=0.5)
     s_size = Slider(ax_size, "Radius / Length (m)", 0.1, 3.0, valinit=0.5, valstep=0.05)
     s_step = Slider(ax_step, "Step Size h (s)", 0.005, 0.15, valinit=0.02, valstep=0.005)
+    s_points = Slider(ax_points, "Profile Points", 3, 15, valinit=6, valstep=1)
 
     ax_radio_shape = fig.add_axes([0.50, 0.13, 0.18, 0.15])
     ax_radio_shape.set_title("Shape Model", fontsize=9.5)
@@ -109,11 +111,14 @@ def launch_widget():
     ax_radio_view.set_title("View Mode", fontsize=9.5)
     r_view = RadioButtons(ax_radio_view, ("Auto-Fit", "1:1 Scale", "Lock View"))
 
-    ax_btn_random = fig.add_axes([0.50, 0.045, 0.23, 0.05])
-    btn_random = Button(ax_btn_random, "New Random Profile")
+    ax_btn_random = fig.add_axes([0.50, 0.045, 0.15, 0.05])
+    btn_random = Button(ax_btn_random, "New Random")
 
-    ax_btn_reset = fig.add_axes([0.75, 0.045, 0.23, 0.05])
-    btn_reset = Button(ax_btn_reset, "Reset Controls")
+    ax_btn_reset = fig.add_axes([0.665, 0.045, 0.15, 0.05])
+    btn_reset = Button(ax_btn_reset, "Reset")
+
+    ax_btn_bench = fig.add_axes([0.83, 0.045, 0.15, 0.05])
+    btn_bench = Button(ax_btn_bench, "Benchmark")
 
     # ==========================================
     # Update Callback
@@ -277,8 +282,9 @@ def launch_widget():
         fig.canvas.draw_idle()
 
     def on_new_random(_event):
-        state["unit_front"] = generate_random_profile(1.0)
-        state["unit_bottom"] = generate_random_profile(1.0)
+        n_pts = int(s_points.val)
+        state["unit_front"] = generate_random_profile(1.0, num_points=n_pts)
+        state["unit_bottom"] = generate_random_profile(1.0, num_points=n_pts)
         if r_shape.value_selected != "General (Random)":
             r_shape.set_active(1)
         else:
@@ -290,14 +296,22 @@ def launch_widget():
         s_mass.reset()
         s_size.reset()
         s_step.reset()
+        s_points.reset()
+
+    def on_benchmark(_event):
+        run_benchmarks()
 
     for slider in (s_speed, s_angle, s_mass, s_size, s_step):
         slider.on_changed(update)
+
+    s_points.on_changed(on_new_random)
+    
     r_shape.on_clicked(update)
     r_method.on_clicked(update)
     r_view.on_clicked(update)
     btn_random.on_clicked(on_new_random)
     btn_reset.on_clicked(on_reset)
+    btn_bench.on_clicked(on_benchmark)
 
     update()
     plt.show()
